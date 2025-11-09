@@ -1,0 +1,54 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: queuectl-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: queuectl_db
+      MYSQL_USER: queuectl
+      MYSQL_PASSWORD: queuectl_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - qube-net
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: queuectl-app
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: queuectl
+      DB_PASSWORD: queuectl_pass
+      DB_NAME: queuectl_db
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ../src:/app/src
+      - ../package.json:/app/package.json
+      - ../tsconfig.json:/app/tsconfig.json
+      - ../drizzle.config.ts:/app/drizzle.config.ts
+    networks:
+      - qube-net
+    stdin_open: true
+    tty: true
+    command: /bin/bash
+
+volumes:
+  mysql_data:
+
+networks:
+  qube-net:
+    driver: bridge

@@ -1,0 +1,12 @@
+#!/bin/bash
+# Wrapper script for queuectl CLI
+
+NODE_PATH="$(pwd)/dist/cli.js"
+
+if [ ! -f "$NODE_PATH" ]; then
+    echo "Error: queuectl not built. Run './start.sh' first"
+    exit 1
+fi
+
+node "$NODE_PATH" "$@"
+
